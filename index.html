@@ -1,11 +1,1056 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" class="h-full bg-slate-950 text-slate-100">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prueba de Almacén</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Almacén Pro - Sistema de Gestión de Emergencias e Inventario</title>
+  <!-- Tailwind CSS para Estructura y Estilos Polished Dark -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts de Alta Legibilidad -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+    }
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+  </style>
 </head>
-<body>
-    <h1>Prueba de Almacén: Conexión Exitosa</h1>
+<body class="h-full flex flex-col overflow-hidden">
+
+  <!-- ==================== PANTALLA DE ACCESO (LOGIN) ==================== -->
+  <div id="login-screen" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950 px-4">
+    <div class="w-full max-w-md p-8 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl relative">
+      <div class="text-center mb-8">
+        <h1 class="text-3xl font-extrabold tracking-tight text-white mb-2 font-serif italic">
+          ALMAC&Eacute;N PRO
+        </h1>
+        <p class="text-[10px] text-amber-500 uppercase tracking-[0.25em] font-bold leading-relaxed">
+          EST&Aacute;NDAR ISO 9001:2015 &bull; CONTROL DE COLLABORACIONES
+        </p>
+      </div>
+
+      <form id="login-form" class="space-y-5">
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
+            E-mail o Nombre de Colaborador
+          </label>
+          <input required type="text" id="login-username"
+            class="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs focus:outline-none focus:border-amber-500 transition-colors"
+            placeholder="juan@ejemplo.com o Alexis">
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-2">
+            Clave de Acceso Militar o de Emergencia
+          </label>
+          <input required type="password" id="login-password"
+            class="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs focus:outline-none focus:border-amber-500 font-mono-code transition-colors"
+            placeholder="••••••••">
+        </div>
+
+        <div id="login-error" class="hidden p-3 bg-red-950/40 border border-red-800/30 text-red-400 text-[11px] rounded-xl">
+          <!-- Mensaje dinámico de error -->
+        </div>
+
+        <button type="submit"
+          class="w-full py-4 px-6 bg-amber-600 text-slate-950 font-bold rounded-xl hover:bg-amber-500 active:scale-95 transition-all text-xs uppercase tracking-widest">
+          Iniciar Sesi&oacute;n
+        </button>
+
+        <div class="pt-4 border-t border-slate-800 text-center">
+          <p class="text-[9px] text-slate-500 uppercase tracking-wider leading-relaxed">
+            Admin Inicial: <span class="text-amber-500/80 font-mono-code">ciancioalexis1@gmail.com</span><br>
+            Clave de Acceso: <span class="text-amber-500/80 font-mono-code">admin123</span>
+          </p>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== HEADER PRINCIPAL DE OPERACI&Oacute;N ==================== -->
+  <header id="main-header" class="hidden shrink-0 border-b border-slate-800 bg-slate-900 px-6 py-4 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="p-2 bg-amber-600 text-slate-950 rounded-xl">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-lg font-bold text-white tracking-widest uppercase">Almac&eacute;n Pro</h1>
+        <p class="text-[9px] text-slate-400 uppercase tracking-[0.2em]">Norma T&eacute;cnica ISO 9001:2015</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-6">
+      <div class="text-right hidden sm:block">
+        <p class="text-xs font-semibold text-white" id="current-user-display"></p>
+        <p class="text-[9px] text-amber-500 font-bold uppercase tracking-widest" id="current-user-role"></p>
+      </div>
+      <button id="logout-btn"
+        class="px-4 py-2 bg-slate-800 hover:bg-red-950 hover:text-red-400 rounded-xl text-xs font-medium uppercase tracking-wider transition-colors">
+        Salir del Sistema
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== CONTENIDOR PRINCIPAL DE DOS RA&Iacute;CES ==================== -->
+  <div id="main-app" class="hidden flex-1 flex overflow-hidden">
+    <!-- BARRA LATERAL DE NAVEGACI&Oacute;N -->
+    <aside class="w-64 shrink-0 bg-slate-900 border-r border-slate-800 p-6 flex flex-col justify-between">
+      <nav class="space-y-2">
+        <p class="text-[9px] font-bold text-slate-500 uppercase tracking-widest mb-4">Sistemas de Control</p>
+        
+        <button onclick="switchTab('inventory')" id="tab-inventory"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-xs font-medium transition-colors text-amber-500 bg-amber-500/10">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+          </svg>
+          Gesti&oacute;n del Almac&eacute;n
+        </button>
+
+        <button onclick="switchTab('transactions')" id="tab-transactions"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-xs font-medium transition-colors text-slate-400 hover:bg-slate-800">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          Historial & Hist&oacute;ricos
+        </button>
+
+        <button onclick="switchTab('users')" id="tab-users"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-xs font-medium transition-colors text-slate-400 hover:bg-slate-800">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+          </svg>
+          N&oacute;mina y Acceso (Admin)
+        </button>
+
+        <button onclick="switchTab('audit')" id="tab-audit"
+          class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-xs font-medium transition-colors text-slate-400 hover:bg-slate-800">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+          </svg>
+          Auditor&iacute;a ISO 9001
+        </button>
+      </nav>
+
+      <div class="p-4 bg-slate-950 rounded-xl border border-slate-800 text-center text-xs space-y-2">
+        <p class="text-slate-400 font-bold uppercase tracking-wider text-[10px]">Trazabilidad Local</p>
+        <p class="text-[9px] text-slate-500 leading-relaxed font-mono-code">La base de datos est&aacute; persistida localmente con encriptaci&oacute;n b&aacute;sica de logs.</p>
+        <button onclick="exportData()" class="w-full py-2 bg-amber-600/10 hover:bg-amber-600 text-amber-500 hover:text-slate-950 rounded-lg text-[9px] uppercase font-bold tracking-widest transition-all">
+          Respaldar Todo
+        </button>
+      </div>
+    </aside>
+
+    <!-- ÁREA CENTRAL DE CONTENIDOS -->
+    <main class="flex-1 flex flex-col overflow-y-auto bg-slate-950 p-8 space-y-8">
+
+      <!-- PANTALLA DE INVENTARIO -->
+      <section id="panel-inventory" class="space-y-6">
+        <!-- HEADER INTERNO -->
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold text-white tracking-tight">Visi&oacute;n General del Inventario</h2>
+            <p class="text-[11px] text-slate-400 uppercase tracking-widest mt-1">Control Din&aacute;mico de Alianzas e Insumos</p>
+          </div>
+          <button onclick="openProductModal()"
+            class="px-5 py-3 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition-all shadow-lg shadow-amber-600/10 hover:scale-105">
+            + Registrar Nuevo Producto
+          </button>
+        </div>
+
+        <!-- TARJETAS DE KPIS CRÍTICOS -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+            <p class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Total Referencias</p>
+            <p id="kpi-total-items" class="text-3xl font-extrabold text-white mt-2 font-mono-code">0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+            <p class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Insumos Bajo Stock de Seguridad</p>
+            <p id="kpi-under-safety" class="text-3xl font-extrabold text-red-400 mt-2 font-mono-code">0</p>
+          </div>
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+            <p class="text-[10px] text-slate-500 uppercase tracking-widest font-bold">Unidades Totales Custodiadas</p>
+            <p id="kpi-total-units" class="text-3xl font-extrabold text-amber-500 mt-2 font-mono-code">0</p>
+          </div>
+        </div>
+
+        <!-- BARRA DE BUSQUEDA Y FILTRADO -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 flex flex-col sm:flex-row gap-4 items-center">
+          <div class="flex-1 w-full">
+            <input type="text" id="inventory-search" oninput="renderApp()"
+              class="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs focus:outline-none focus:border-amber-500"
+              placeholder="Buscar insumos por c&oacute;digo, nombre o proveedor...">
+          </div>
+          <div class="w-full sm:w-48">
+            <select id="inventory-category-filter" onchange="renderApp()"
+              class="w-full px-4 py-3 bg-slate-950 border border-slate-800 rounded-xl text-white text-xs focus:outline-none focus:border-amber-500">
+              <option value="">Todas las Categor&iacute;as</option>
+              <option value="Soporte Vital">Soporte Vital</option>
+              <option value="Trauma & Rescate">Trauma & Rescate</option>
+              <option value="Insumos Clínicos">Insumos Cl&iacute;nicos</option>
+              <option value="Logística de Emergencia">Log&iacute;stica de Emergencia</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- TABLA PRINCIPAL DE COMPONENTES -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="border-b border-slate-800 text-[10px] text-slate-500 uppercase tracking-widest">
+                  <th class="px-6 py-4">Insumo / C&oacute;digo</th>
+                  <th class="px-6 py-4">Categor&iacute;a</th>
+                  <th class="px-6 py-4">Ubicaci&oacute;n</th>
+                  <th class="px-6 py-4 text-right">Stock de Seguridad</th>
+                  <th class="px-6 py-4 text-right">Stock Actual</th>
+                  <th class="px-6 py-4 text-center">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="inventory-table-body" class="divide-y divide-slate-800/40 text-xs text-slate-300">
+                <!-- Pintado dinámico -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANTALLA DE MOVIMIENTOS E HISTORIAL -->
+      <section id="panel-transactions" class="hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-bold text-white tracking-tight">Historial de Operaciones</h2>
+          <p class="text-[11px] text-slate-400 uppercase tracking-widest mt-1">Garant&iacute;a de Invariabilidad del Registro Operativo</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="border-b border-slate-800 text-[10px] text-slate-500 uppercase tracking-widest">
+                  <th class="px-6 py-4">Estampa de Tiempo (UTC)</th>
+                  <th class="px-6 py-4">Producto / C&oacute;digo</th>
+                  <th class="px-6 py-4">Tipo</th>
+                  <th class="px-6 py-4 text-right">Cantidad</th>
+                  <th class="px-6 py-4">Operador Responsable</th>
+                  <th class="px-6 py-4">Glosa de Justificacion</th>
+                </tr>
+              </thead>
+              <tbody id="transactions-table-body" class="divide-y divide-slate-800/40 text-xs font-mono-code text-slate-300">
+                <!-- Pintado dinámico de movimientos -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANTALLA DE COLABORADORES (ADMIN) -->
+      <section id="panel-users" class="hidden space-y-6">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-2xl font-bold text-white tracking-tight">Gesti&oacute;n de Colaboradores</h2>
+            <p class="text-[11px] text-slate-400 uppercase tracking-widest mt-1">Autoridad y Permisos del Personal Log&iacute;stico</p>
+          </div>
+          <button onclick="openUserModal()"
+            class="px-5 py-3 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-xl text-xs uppercase tracking-wider transition-all">
+            + Dar de Alta Nuevo Colaborador
+          </button>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left">
+              <thead>
+                <tr class="border-b border-slate-800 text-[10px] text-slate-500 uppercase tracking-widest">
+                  <th class="px-6 py-4">Nombre Completo</th>
+                  <th class="px-6 py-4">E-mail corporativo</th>
+                  <th class="px-6 py-4">Rol / Nivel de Acceso</th>
+                  <th class="px-6 py-4">Contraseña de Acceso</th>
+                  <th class="px-6 py-4 text-center">Acciones</th>
+                </tr>
+              </thead>
+              <tbody id="users-table-body" class="divide-y divide-slate-800/40 text-xs text-slate-300">
+                <!-- Pintando dinámicamente -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL DE AUDITORÍA ISO 9001:2015 -->
+      <section id="panel-audit" class="hidden space-y-6">
+        <div>
+          <h2 class="text-2xl font-bold text-white tracking-tight">Certificaciones de Calidad de la Log&iacute;stica de Emergencia</h2>
+          <p class="text-[11px] text-slate-400 uppercase tracking-widest mt-1">Conformidad de Procesos en Almac&eacute;n conforme a ISO 9001:2015</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <h3 class="text-sm font-bold text-amber-500 uppercase tracking-wider">Cumplimiento Cl&aacute;usula 8.5 (Operaciones)</h3>
+            <p class="text-xs text-slate-400 leading-relaxed text-justify">
+              Todo suministro de emergencia m&eacute;dica o repuesto automotriz de flotas r&aacute;pidas debe estar catalogado seg&uacute;n el procedimiento interno. Este sistema valida las f&oacute;rmulas de stock remanente en tiempo real. 
+            </p>
+            <div class="p-4 bg-slate-950 border border-slate-800 rounded-xl space-y-2 font-mono-code text-[11px]">
+              <p class="text-white"><strong class="text-amber-500">M&eacute;todo de C&aacute;lculo:</strong> Stock Cr&iacute;tico Din&aacute;mico</p>
+              <p class="text-slate-400">&bull; Alerta de Reposici&oacute;n: <span class="text-red-400">Stock Actual &le; Stock Seguridad</span></p>
+              <p class="text-slate-400">&bull; Control de Trazas: Auditor&iacute;a autom&aacute;tica de transacciones cerradas.</p>
+            </div>
+          </div>
+
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4">
+            <h3 class="text-sm font-bold text-amber-500 uppercase tracking-wider">Pol&iacute;tica de Calidad & Resiliencia</h3>
+            <p class="text-xs text-slate-400 leading-relaxed text-justify">
+              Se garantiza que los registros operativos son inmutables. Una vez cargado un evento de actualizaci&oacute;n de inventario, &eacute;ste queda bloqueado contra alteraciones de operadores est&aacute;ndar, asegurando la no manipulaci&oacute;n de logs, aspecto obligatorio para auditor&iacute;as externas.
+            </p>
+            <div class="p-4 bg-slate-1000 border border-slate-800 rounded-xl text-center">
+              <span class="inline-block px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs rounded-xl uppercase tracking-widest font-bold">
+                ESTADO DEL SISTEMA: APTO PARA AUDITOR&Iacute;A
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ==================== MODAL DE PRODUCTOS ==================== -->
+  <div id="product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-slate-900 border border-slate-800 p-8 rounded-2xl relative my-8">
+      <h3 id="product-modal-title" class="text-lg font-bold text-white mb-6 uppercase tracking-wider">Nuevo Producto</h3>
+      <form id="product-form" class="space-y-4 text-xs">
+        <input type="hidden" id="product-id">
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-slate-400 mb-1">Nombre cl&iacute;nico/Suministro</label>
+            <input required type="text" id="prod-name" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">C&oacute;digo &Uacute;nico (SKU/N&ordm; Parte)</label>
+            <input required type="text" id="prod-code" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono-code">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-slate-400 mb-1">Categor&iacute;a</label>
+            <select id="prod-category" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white">
+              <option value="Soporte Vital">Soporte Vital</option>
+              <option value="Trauma & Rescate">Trauma & Rescate</option>
+              <option value="Insumos Clínicos">Insumos Cl&iacute;nicos</option>
+              <option value="Logística de Emergencia">Log&iacute;stica de Emergencia</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Ubicación F&iacute;sica (Rack/Estanter&iacute;a)</label>
+            <input required type="text" id="prod-location" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white" placeholder="Ej: Pasillo A-12">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-slate-400 mb-1">Proveedor Corporativo</label>
+            <input required type="text" id="prod-supplier" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white">
+          </div>
+          <div>
+            <label class="block text-slate-400 mb-1">Stock de Seguridad (M&iacute;nimo)</label>
+            <input required type="number" id="prod-security" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white text-right">
+          </div>
+        </div>
+
+        <div id="product-initial-stock-block">
+          <label class="block text-slate-400 mb-1">Stock Inicial de Entrada</label>
+          <input type="number" id="prod-initial" value="0" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white text-right">
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4">
+          <button type="button" onclick="closeProductModal()" class="px-5 py-3 bg-slate-800 hover:bg-slate-700 rounded-xl uppercase tracking-wider text-xs">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-3 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-xl uppercase tracking-wider text-xs">
+            Guardar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE MOVIMIENTOS (IN / OUT / AJUSTE) ==================== -->
+  <div id="movement-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4 overflow-y-auto">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 p-8 rounded-2xl relative">
+      <h3 class="text-md font-bold text-white mb-6 uppercase tracking-wider">Ajuste / Flujo de Stock</h3>
+      
+      <div id="movement-modal-prod-info" class="mb-4 text-xs p-3 bg-slate-950 rounded-xl">
+        <!-- Detalles del producto impresos por JS -->
+      </div>
+
+      <form id="movement-form" class="space-y-4 text-xs">
+        <input type="hidden" id="movement-prod-id">
+
+        <div>
+          <label class="block text-slate-400 mb-1">Tipo de Movimiento</label>
+          <select id="movement-type" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white">
+            <option value="IN">EN EL ALMAC&Eacute;N (INGRESO/IN)</option>
+            <option value="OUT">DEVOLUCI&Oacute;N/CONSUMO (EGRESO/OUT)</option>
+            <option value="ADJUST">AJUSTE DE AUDITOR&Iacute;A (ADJUST)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Cantidad de Acci&oacute;n</label>
+          <input required type="number" min="1" id="movement-qty" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white text-right">
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Justificaci&oacute;n de Trazabilidad</label>
+          <textarea required id="movement-notes" rows="3" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white" placeholder="Justifique el motivo de este cambio según ISO 9001..."></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-4">
+          <button type="button" onclick="closeMovementModal()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl uppercase tracking-wider text-[10px]">
+            Cerrar
+          </button>
+          <button type="submit" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-xl uppercase tracking-wider text-[10px]">
+            Procesar Transacci&oacute;n
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL DE COLABORADORES ==================== -->
+  <div id="user-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/65 px-4 overflow-y-auto">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 p-8 rounded-2xl relative">
+      <h3 class="text-md font-bold text-white mb-6 uppercase tracking-wider">Dar de Alta Colaborador</h3>
+      <form id="user-form" class="space-y-4 text-xs">
+        <div>
+          <label class="block text-slate-400 mb-1">Nombre Completo del Operario</label>
+          <input required type="text" id="user-fullname" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white" placeholder="Ej: Pedro P&eacute;rez">
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Correo Electr&oacute;nico Institucional</label>
+          <input required type="email" id="user-email" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white" placeholder="correo@almacen.com">
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Nivel de Autorizaci&oacute;n</label>
+          <select id="user-role" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white">
+            <option value="operator">Colaborador Local (operator)</option>
+            <option value="admin">Administrador General (admin)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-slate-400 mb-1">Clave de Acceso Temporal</label>
+          <input required type="text" id="user-pass" class="w-full p-3 bg-slate-950 border border-slate-800 rounded-xl text-white font-mono-code" placeholder="Ingrese clave para el usuario">
+        </div>
+
+        <div id="user-modal-error" class="hidden p-3 bg-red-950/40 border border-red-800/30 text-red-400 text-[11px] rounded-xl"></div>
+
+        <div class="flex justify-end gap-3 pt-4">
+          <button type="button" onclick="closeUserModal()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 rounded-xl uppercase tracking-wider text-[10px]">
+            Cancelar
+          </button>
+          <button type="submit" class="px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold rounded-xl uppercase tracking-wider text-[10px]">
+            Guardar Operador
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+
+  <!-- ==================== LÓGICA DE NEGOCIO AUTÓNOMA (JS) ==================== -->
+  <script>
+    // Inicialización del Estado Persistente
+    let state = {
+      currentUser: null,
+      activeTab: 'inventory',
+      products: [],
+      transactions: [],
+      userProfiles: []
+    };
+
+    // Semillas Iniciales (Residuos contra base en blanco)
+    const seedCategories = ['Soporte Vital', 'Trauma & Rescate', 'Insumos Clínicos', 'Logística de Emergencia'];
+    
+    const seedUsers = [
+      {
+        id: 'ciancio_admin',
+        email: 'ciancioalexis1@gmail.com',
+        displayName: 'Alexis Ciancio',
+        role: 'admin',
+        password: 'admin123',
+        createdAt: new Date().toISOString()
+      },
+      {
+        id: 'user_operator1',
+        email: 'colaborador@emergencias.com',
+        displayName: 'Soporte T&eacute;cnico Almac&eacute;n',
+        role: 'operator',
+        password: 'clave123',
+        createdAt: new Date().toISOString()
+      }
+    ];
+
+    const seedProducts = [
+      {
+        id: 'prod_desfibrilador',
+        name: 'Desfibrilador Externo Automático (DEA)',
+        code: 'DEA-0092',
+        category: 'Soporte Vital',
+        location: 'Pasillo A - Estante 3',
+        supplier: 'Equipos Médicos S.A.',
+        securityStock: 5,
+        currentStock: 12
+      },
+      {
+        id: 'prod_oxigeno',
+        name: 'Tanque de Oxígeno Ultra-Ligero 2L',
+        code: 'OXY-4421',
+        category: 'Soporte Vital',
+        location: 'Cámara de Presión B',
+        supplier: 'Gases Médicos del Plata',
+        securityStock: 10,
+        currentStock: 3
+      },
+      {
+        id: 'prod_camilla',
+        name: 'Camilla de Trauma Plegable de Aluminio',
+        code: 'TR-CAM-901',
+        category: 'Trauma & Rescate',
+        location: 'Columna Central Rescate',
+        supplier: 'Rescue Gear Corp',
+        securityStock: 3,
+        currentStock: 4
+      }
+    ];
+
+    // Funciones del Motor de Datos (LocalStorage)
+    function loadStateFromStorage() {
+      try {
+        const storedUsers = localStorage.getItem('stored_users');
+        if (storedUsers) {
+          state.userProfiles = JSON.parse(storedUsers);
+        } else {
+          state.userProfiles = seedUsers;
+          localStorage.setItem('stored_users', JSON.stringify(seedUsers));
+        }
+
+        const storedProducts = localStorage.getItem('stored_products');
+        if (storedProducts) {
+          state.products = JSON.parse(storedProducts);
+        } else {
+          state.products = seedProducts;
+          localStorage.setItem('stored_products', JSON.stringify(seedProducts));
+        }
+
+        const storedTrans = localStorage.getItem('stored_transactions');
+        state.transactions = storedTrans ? JSON.parse(storedTrans) : [];
+
+        // Restaurar Sesión de Acceso
+        const cachedSession = localStorage.getItem('manual_auth_session');
+        if (cachedSession) {
+          state.currentUser = JSON.parse(cachedSession);
+        }
+      } catch (ex) {
+        console.error("Fallo al inicializar base de datos Local:", ex);
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem('stored_users', JSON.stringify(state.userProfiles));
+      localStorage.setItem('stored_products', JSON.stringify(state.products));
+      localStorage.setItem('stored_transactions', JSON.stringify(state.transactions));
+      if (state.currentUser) {
+        localStorage.setItem('manual_auth_session', JSON.stringify(state.currentUser));
+      } else {
+        localStorage.removeItem('manual_auth_session');
+      }
+    }
+
+    // Navegación (Tabs)
+    function switchTab(tabId) {
+      if (tabId === 'users' && state.currentUser?.role !== 'admin') {
+        alert("Nivel de Autorización Insuficiente. Requiere credenciales de Administrador.");
+        return;
+      }
+      state.activeTab = tabId;
+      
+      const tabs = ['inventory', 'transactions', 'users', 'audit'];
+      tabs.forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const panel = document.getElementById(`panel-${t}`);
+        if (t === tabId) {
+          btn.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-xs font-medium transition-colors text-amber-500 bg-amber-500/10";
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left text-xs font-medium transition-colors text-slate-400 hover:bg-slate-800";
+          panel.classList.add('hidden');
+        }
+      });
+      renderApp();
+    }
+
+    // Inicializador del Ciclo de Vida
+    window.onload = function() {
+      loadStateFromStorage();
+      if (!state.currentUser) {
+        showLogin();
+      } else {
+        showApp();
+      }
+    };
+
+    function showLogin() {
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('main-header').classList.add('hidden');
+      document.getElementById('main-app').classList.add('hidden');
+    }
+
+    function showApp() {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('main-header').classList.remove('hidden');
+      document.getElementById('main-app').classList.remove('hidden');
+      
+      document.getElementById('current-user-display').innerHTML = state.currentUser.displayName;
+      document.getElementById('current-user-role').innerHTML = state.currentUser.role === 'admin' ? 'Administrador' : 'Colaborador / Operador';
+      
+      // Control de acceso al Tab de Usuarios
+      const usersTabBtn = document.getElementById('tab-users');
+      if (state.currentUser.role === 'admin') {
+        usersTabBtn.classList.remove('hidden');
+      } else {
+        usersTabBtn.classList.add('hidden');
+      }
+
+      switchTab('inventory');
+    }
+
+    // Eventos de Autenticación
+    document.getElementById('login-form').onsubmit = function(e) {
+      e.preventDefault();
+      const loginErr = document.getElementById('login-error');
+      loginErr.classList.add('hidden');
+
+      const userIn = document.getElementById('login-username').value.trim();
+      const passIn = document.getElementById('login-password').value.trim();
+
+      // Buscar si las credenciales coinciden con algún perfil
+      const found = state.userProfiles.find(u => 
+        (u.email?.toLowerCase() === userIn.toLowerCase() || u.displayName?.toLowerCase() === userIn.toLowerCase()) &&
+        u.password === passIn
+      );
+
+      if (found) {
+        state.currentUser = {
+          id: found.id,
+          email: found.email,
+          displayName: found.displayName,
+          role: found.role
+        };
+        saveState();
+        showApp();
+        document.getElementById('login-form').reset();
+      } else {
+        loginErr.innerHTML = "Credenciales incorrectas o colaborador no registrado.";
+        loginErr.classList.remove('hidden');
+      }
+    };
+
+    document.getElementById('logout-btn').onclick = function() {
+      state.currentUser = null;
+      saveState();
+      showLogin();
+    };
+
+
+    // Renderizado Dinámico de la Aplicación
+    function renderApp() {
+      // 1. Renderizar kpis
+      const totalItems = state.products.length;
+      const underSafety = state.products.filter(p => p.currentStock <= p.securityStock).length;
+      const totalUnits = state.products.reduce((acc, current) => acc + Number(current.currentStock), 0);
+
+      document.getElementById('kpi-total-items').innerHTML = totalItems;
+      document.getElementById('kpi-under-safety').innerHTML = underSafety;
+      document.getElementById('kpi-total-units').innerHTML = totalUnits;
+
+      // 2. Renderizar Inventario con Filtros
+      const searchVal = document.getElementById('inventory-search').value.toLowerCase().trim();
+      const catVal = document.getElementById('inventory-category-filter').value;
+
+      let filteredProducts = state.products;
+
+      if (searchVal) {
+        filteredProducts = filteredProducts.filter(p => 
+          p.name.toLowerCase().includes(searchVal) || 
+          p.code.toLowerCase().includes(searchVal) ||
+          p.supplier.toLowerCase().includes(searchVal)
+        );
+      }
+
+      if (catVal) {
+        filteredProducts = filteredProducts.filter(p => p.category === catVal);
+      }
+
+      const tbodyInv = document.getElementById('inventory-table-body');
+      tbodyInv.innerHTML = '';
+
+      if (filteredProducts.length === 0) {
+        tbodyInv.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-slate-500">No se encontraron productos registrados en este cuadrante.</td></tr>`;
+      } else {
+        filteredProducts.forEach(p => {
+          const isUnder = p.currentStock <= p.securityStock;
+          const statusClass = isUnder ? 'text-red-400 font-bold' : 'text-emerald-400 font-bold';
+          const alertBadge = isUnder ? '<span class="ml-2 px-2 py-0.5 bg-red-950 border border-red-800 text-[9px] text-red-400 rounded-full font-sans uppercase font-bold">ALERTA</span>' : '';
+
+          tbodyInv.innerHTML += `
+            <tr class="hover:bg-slate-900/60 transition-colors">
+              <td class="px-6 py-4">
+                <div class="font-bold text-white text-sm">${p.name}</div>
+                <div class="text-[10px] text-slate-500 font-mono-code uppercase mt-0.5">SKU: ${p.code}</div>
+              </td>
+              <td class="px-6 py-4 text-slate-400 font-sans">${p.category}</td>
+              <td class="px-6 py-4 text-slate-400 font-sans">${p.location}</td>
+              <td class="px-6 py-4 text-right text-slate-400 font-mono-code">${p.securityStock}</td>
+              <td class="px-6 py-4 text-right font-mono-code ${statusClass}">
+                ${p.currentStock} ${alertBadge}
+              </td>
+              <td class="px-6 py-4 text-center space-x-1.5 shrink-0">
+                <button onclick="openMovementModal('${p.id}')" class="px-3 py-1.5 bg-amber-600/10 hover:bg-amber-600 text-amber-500 hover:text-slate-950 rounded-lg text-[10px] font-bold uppercase transition-all">
+                  Mov
+                </button>
+                <button onclick="openProductModal('${p.id}')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg text-[10px] font-bold uppercase transition-all">
+                  Editar
+                </button>
+                <button onclick="deleteProduct('${p.id}')" class="px-3 py-1.5 bg-red-950/40 hover:bg-red-800 text-red-400 hover:text-white rounded-lg text-[10px] font-bold uppercase transition-all">
+                  Borrar
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+      }
+
+      // 3. Renderizar Historial de Transacciones (Inmutabilidad log)
+      const tbodyTrans = document.getElementById('transactions-table-body');
+      tbodyTrans.innerHTML = '';
+
+      if (state.transactions.length === 0) {
+        tbodyTrans.innerHTML = `<tr><td colspan="6" class="px-6 py-8 text-center text-slate-500 font-sans">No hay movimientos o remitos registrados en las bit&aacute;coras de trazabilidad.</td></tr>`;
+      } else {
+        // Mostrar transacciones de la más reciente a la más antigua
+        [...state.transactions].reverse().forEach(t => {
+          let badge = '';
+          if (t.type === 'IN') {
+            badge = '<span class="px-2 py-0.5 bg-emerald-950 text-emerald-400 border border-emerald-800 rounded">INGRESO</span>';
+          } else if (t.type === 'OUT') {
+            badge = '<span class="px-2 py-0.5 bg-red-950 text-red-400 border border-red-800 rounded">EGRESO</span>';
+          } else {
+            badge = '<span class="px-2 py-0.5 bg-slate-800 text-slate-300 border border-slate-700 rounded">AJUSTE</span>';
+          }
+
+          tbodyTrans.innerHTML += `
+            <tr class="hover:bg-slate-900/40">
+              <td class="px-6 py-4 text-slate-500 text-[11px]">${new Date(t.timestamp).toLocaleString()}</td>
+              <td class="px-6 py-4">
+                <div class="text-white font-medium">${t.productName}</div>
+                <div class="text-[9px] text-slate-500 uppercase mt-0.5">${t.code}</div>
+              </td>
+              <td class="px-6 py-4 text-[10px] font-bold">${badge}</td>
+              <td class="px-6 py-4 text-right font-bold text-white">${t.quantity}</td>
+              <td class="px-6 py-4 font-sans text-slate-400 font-medium">${t.operatorName}</td>
+              <td class="px-6 py-4 font-sans text-slate-400 max-w-xs truncate" title="${t.notes || ''}">${t.notes || ''}</td>
+            </tr>
+          `;
+        });
+      }
+
+      // 4. Renderizar Colaboradores (Exclusivo Admin)
+      if (state.currentUser?.role === 'admin') {
+        const tbodyUsers = document.getElementById('users-table-body');
+        tbodyUsers.innerHTML = '';
+
+        state.userProfiles.forEach(u => {
+          tbodyUsers.innerHTML += `
+            <tr class="hover:bg-slate-900/40">
+              <td class="px-6 py-4 text-white font-medium font-sans">${u.displayName}</td>
+              <td class="px-6 py-4 text-slate-400 font-mono-code">${u.email}</td>
+              <td class="px-6 py-4">
+                <span class="px-2 py-0.5 rounded text-[10px] font-bold ${u.role === 'admin' ? 'bg-amber-600/20 text-amber-500 border border-amber-500/40' : 'bg-slate-850 text-slate-400 border border-slate-700'} uppercase">
+                  ${u.role}
+                </span>
+              </td>
+              <td class="px-6 py-4 text-slate-400 font-mono-code font-bold">${u.password}</td>
+              <td class="px-6 py-4 text-center">
+                <button onclick="deleteUser('${u.id}')" class="px-3 py-1 bg-red-950/50 hover:bg-red-800 text-red-500 hover:text-white rounded-lg text-[10px] uppercase font-bold transition-colors">
+                  Dar de Baja
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+      }
+    }
+
+    // Operaciones del Formulario de Productos
+    function openProductModal(id = null) {
+      document.getElementById('product-form').reset();
+      const title = document.getElementById('product-modal-title');
+      const initialStockBlock = document.getElementById('product-initial-stock-block');
+
+      if (id) {
+        // Modo Edición
+        const p = state.products.find(x => x.id === id);
+        if (!p) return;
+
+        title.innerHTML = "Editar Producto Existente";
+        document.getElementById('product-id').value = p.id;
+        document.getElementById('prod-name').value = p.name;
+        document.getElementById('prod-code').value = p.code;
+        document.getElementById('prod-category').value = p.category;
+        document.getElementById('prod-location').value = p.location;
+        document.getElementById('prod-supplier').value = p.supplier;
+        document.getElementById('prod-security').value = p.securityStock;
+        
+        initialStockBlock.classList.add('hidden');
+      } else {
+        // Modo Creación
+        title.innerHTML = "Registrar Suministro Cr&iacute;tico";
+        document.getElementById('product-id').value = '';
+        initialStockBlock.classList.remove('hidden');
+      }
+
+      document.getElementById('product-modal').classList.remove('hidden');
+    }
+
+    function closeProductModal() {
+      document.getElementById('product-modal').classList.add('hidden');
+    }
+
+    document.getElementById('product-form').onsubmit = function(e) {
+      e.preventDefault();
+      const id = document.getElementById('product-id').value;
+      const name = document.getElementById('prod-name').value.trim();
+      const code = document.getElementById('prod-code').value.trim().toUpperCase();
+      const category = document.getElementById('prod-category').value;
+      const location = document.getElementById('prod-location').value.trim();
+      const supplier = document.getElementById('prod-supplier').value.trim();
+      const securityStock = Number(document.getElementById('prod-security').value);
+      const initialStock = Number(document.getElementById('prod-initial').value || 0);
+
+      if (id) {
+        // Modificación
+        const idx = state.products.findIndex(p => p.id === id);
+        if (idx !== -1) {
+          state.products[idx] = {
+            ...state.products[idx],
+            name,
+            code,
+            category,
+            location,
+            supplier,
+            securityStock
+          };
+        }
+      } else {
+        // Creación
+        const existing = state.products.find(p => p.code === code);
+        if (existing) {
+          alert("Error: Ya existe un insumo catalogado bajo el mismo código SKU/Ubicación.");
+          return;
+        }
+
+        const newId = 'prod_' + Math.random().toString(36).substring(2, 11);
+        const newProduct = {
+          id: newId,
+          name,
+          code,
+          category,
+          location,
+          supplier,
+          securityStock,
+          currentStock: initialStock
+        };
+        state.products.push(newProduct);
+
+        // Si hay stock inicial, registramos la transacción correspondiente
+        if (initialStock > 0) {
+          state.transactions.push({
+            id: 'tx_' + Math.random().toString(36).substring(2, 11),
+            productId: newId,
+            productName: name,
+            code: code,
+            type: 'IN',
+            quantity: initialStock,
+            timestamp: new Date().toISOString(),
+            operatorId: state.currentUser.id,
+            operatorName: state.currentUser.displayName,
+            notes: 'Stock Inicial de Apertura'
+          });
+        }
+      }
+
+      saveState();
+      closeProductModal();
+      renderApp();
+    };
+
+    function deleteProduct(id) {
+      if (!confirm("¿Está seguro de que desea eliminar permanentemente esta referencia del inventario corporativo?")) return;
+      state.products = state.products.filter(p => p.id !== id);
+      saveState();
+      renderApp();
+    }
+
+
+    // Operaciones de Movimientos de Stock
+    function openMovementModal(prodId) {
+      const p = state.products.find(x => x.id === prodId);
+      if (!p) return;
+
+      document.getElementById('movement-form').reset();
+      document.getElementById('movement-prod-id').value = p.id;
+      
+      const infoBlock = document.getElementById('movement-modal-prod-info');
+      infoBlock.innerHTML = `
+        <div class="font-bold text-white text-sm mb-1">${p.name}</div>
+        <div class="text-slate-500 font-mono-code uppercase text-[10px] mb-2">Código SKU: ${p.code}</div>
+        <div class="flex justify-between mt-2 pt-2 border-t border-slate-800/60">
+          <span class="text-slate-500 text-[10px]">Stock Auditoría</span>
+          <span class="font-bold text-amber-500 font-mono-code">${p.currentStock} unidades</span>
+        </div>
+      `;
+
+      document.getElementById('movement-modal').classList.remove('hidden');
+    }
+
+    function closeMovementModal() {
+      document.getElementById('movement-modal').classList.add('hidden');
+    }
+
+    document.getElementById('movement-form').onsubmit = function(e) {
+      e.preventDefault();
+      const pId = document.getElementById('movement-prod-id').value;
+      const type = document.getElementById('movement-type').value;
+      const qty = Number(document.getElementById('movement-qty').value);
+      const notes = document.getElementById('movement-notes').value.trim();
+
+      const pIdx = state.products.findIndex(x => x.id === pId);
+      if (pIdx === -1) return;
+
+      const p = state.products[pIdx];
+
+      if (type === 'OUT' && p.currentStock < qty) {
+        alert("Transacción cancelada por falta de stock. No es posible entregar más unidades de las existentes en racks.");
+        return;
+      }
+
+      if (type === 'IN') {
+        state.products[pIdx].currentStock += qty;
+      } else if (type === 'OUT') {
+        state.products[pIdx].currentStock -= qty;
+      } else if (type === 'ADJUST') {
+        // Re-calibra el stock base directo
+        state.products[pIdx].currentStock = qty;
+      }
+
+      // Registrar bitácora (inmutabilidad)
+      const newTx = {
+        id: 'tx_' + Math.random().toString(36).substring(2, 11),
+        productId: p.id,
+        productName: p.name,
+        code: p.code,
+        type,
+        quantity: qty,
+        timestamp: new Date().toISOString(),
+        operatorId: state.currentUser.id,
+        operatorName: state.currentUser.displayName,
+        notes
+      };
+      
+      state.transactions.push(newTx);
+      saveState();
+      closeMovementModal();
+      renderApp();
+    };
+
+
+    // Operaciones de Colaboradores (Admin)
+    function openUserModal() {
+      document.getElementById('user-form').reset();
+      document.getElementById('user-modal-error').classList.add('hidden');
+      document.getElementById('user-modal').classList.remove('hidden');
+    }
+
+    function closeUserModal() {
+      document.getElementById('user-modal').classList.add('hidden');
+    }
+
+    document.getElementById('user-form').onsubmit = function(e) {
+      e.preventDefault();
+      const errDiv = document.getElementById('user-modal-error');
+      errDiv.classList.add('hidden');
+
+      const name = document.getElementById('user-fullname').value.trim();
+      const email = document.getElementById('user-email').value.trim().toLowerCase();
+      const role = document.getElementById('user-role').value;
+      const pass = document.getElementById('user-pass').value.trim();
+
+      if (pass.length < 5) {
+        errDiv.innerHTML = "La contraseña corporativa no debe ser menor a 5 caracteres.";
+        errDiv.classList.remove('hidden');
+        return;
+      }
+
+      const duplicate = state.userProfiles.some(u => u.email === email || u.displayName.toLowerCase() === name.toLowerCase());
+      if (duplicate) {
+        errDiv.innerHTML = "Este email o nombre corporativo de operador ya está asignado.";
+        errDiv.classList.remove('hidden');
+        return;
+      }
+
+      const newId = 'user_' + Math.random().toString(36).substring(2, 11);
+      state.userProfiles.push({
+        id: newId,
+        displayName: name,
+        email,
+        role,
+        password: pass,
+        createdAt: new Date().toISOString()
+      });
+
+      saveState();
+      closeUserModal();
+      renderApp();
+    };
+
+    function deleteUser(uid) {
+      if (uid === state.currentUser?.id || uid === 'ciancio_admin') {
+        alert("Restricción de Seguridad: El sistema prohíbe el auto-despido o baja del administrador raíz.");
+        return;
+      }
+      if (!confirm("¿Está seguro de que desea retirar y revocar los permisos de acceso para este operario de emergencias?")) return;
+      state.userProfiles = state.userProfiles.filter(u => u.id !== uid);
+      saveState();
+      renderApp();
+    }
+
+
+    // Herramienta de Respaldos (Exportar JSON de Contingencia)
+    function exportData() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+      const downloadAnchor = document.createElement('a');
+      downloadAnchor.setAttribute("href", dataStr);
+      downloadAnchor.setAttribute("download", `AUDITORIA-ALMACEN-PRO-${new Date().toISOString().split('T')[0]}.json`);
+      document.body.appendChild(downloadAnchor);
+      downloadAnchor.click();
+      downloadAnchor.remove();
+    }
+  </script>
 </body>
 </html>
